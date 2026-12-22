@@ -95,7 +95,10 @@ class AutomationServer : BackgroundService {
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken) {
         _logger.LogInformation("MCP server started, waiting for client connection");
-        var reader = Console.In;
+        // Use a raw stdin stream with explicit UTF-8 decoding (mirrors the stdout handling below).
+        // Console.In decodes with the active console code page — on zh-CN Windows that is GBK (CP936),
+        // which mojibakes non-ASCII tool arguments (e.g. Chinese element names) sent by MCP clients.
+        var reader = new System.IO.StreamReader(Console.OpenStandardInput(), new System.Text.UTF8Encoding(false));
         // Use raw stdout stream with explicit LF to avoid Windows CRLF (\r\n),
         // which breaks Node.js JSON parsing when it splits on \n and sees trailing \r.
         var stdoutStream = Console.OpenStandardOutput();
@@ -826,7 +829,9 @@ class AutomationServer : BackgroundService {
 
     private Task<JsonElement> ClickElement(JsonElement args) {
         try {
-            var elementId = GetStringArg(args, "elementId") ?? throw new ArgumentException("elementId is required");
+            // Accept both "elementId" (cached id) and "elementPath" (as declared in the tool schema)
+            var elementId = GetStringArg(args, "elementId") ?? GetStringArg(args, "elementPath")
+                ?? throw new ArgumentException("elementId or elementPath is required");
             var doubleClick = GetBoolArg(args, "doubleClick", false);
 
             var element = _session.GetElement(elementId);
@@ -845,7 +850,9 @@ class AutomationServer : BackgroundService {
 
     private Task<JsonElement> TypeText(JsonElement args) {
         try {
-            var elementId = GetStringArg(args, "elementId") ?? throw new ArgumentException("elementId is required");
+            // Accept both "elementId" (cached id) and "elementPath" (as declared in the tool schema)
+            var elementId = GetStringArg(args, "elementId") ?? GetStringArg(args, "elementPath")
+                ?? throw new ArgumentException("elementId or elementPath is required");
             var text = GetStringArg(args, "text") ?? "";
             var clearFirst = GetBoolArg(args, "clearFirst", false);
 
@@ -901,6 +908,10 @@ class AutomationServer : BackgroundService {
         "isExpanded - reads ExpandCollapsePattern state, " +
         "min / max / current - reads RangeValuePattern values (for sliders, NumericUpDown, etc.).";
 
+    internal static bool IsSupportedProperty(string propertyName) {
+        return SupportedPropertyNames.Contains(propertyName, StringComparer.OrdinalIgnoreCase);
+    }
+
     private Task<JsonElement> GetProperty(JsonElement args) {
         try {
             var elementId = GetStringArg(args, "elementId") ?? throw new ArgumentException("elementId is required");
@@ -911,7 +922,7 @@ class AutomationServer : BackgroundService {
                 return Task.FromResult(JsonDocument.Parse("{\"success\": false, \"error\": \"Element not found in session\"}").RootElement);
 
             // Check if the property name is recognized before querying
-            if (!SupportedPropertyNames.Contains(propertyName.ToLower())) {
+            if (!IsSupportedProperty(propertyName)) {
                 var json = $"{{\"success\": false, \"error\": \"Unknown property '{EscapeJson(propertyName)}'. {EscapeJson(SupportedPropertyList)}\"}}";
                 return Task.FromResult(JsonDocument.Parse(json).RootElement);
             }

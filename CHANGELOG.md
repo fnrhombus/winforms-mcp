@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- `winforms_get_property`: property-name validation is now case-insensitive. The gate
+  compared the lower-cased caller input against a camel-case list (`isEnabled`,
+  `automationId`, `isChecked`, `toggleState`, `itemCount`, `boundingRectangle`, ...),
+  so every documented name containing an uppercase letter was rejected with
+  "Unknown property" even though `AutomationHelper.GetProperty` supports it.
+  Found while automating a WinForms POS client where `isEnabled` / `itemCount`
+  could never be read.
+- `winforms_click_element` / `winforms_type_text`: the implementation required an
+  `elementId` argument while the tool schema declares (and documents) `elementPath`;
+  both are accepted now.
+- Stdin is now decoded as UTF-8 explicitly (mirroring the existing UTF-8 stdout
+  handling). `Console.In` decoded with the active console code page — on zh-CN
+  Windows that is GBK (CP936), which mojibaked non-ASCII tool arguments (e.g.
+  Chinese element names for `winforms_select_item`) sent by MCP clients.
+
 ## [1.0.0] - 2024-10-21
 
 ### Added
