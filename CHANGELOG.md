@@ -15,6 +15,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   "Unknown property" even though `AutomationHelper.GetProperty` supports it.
   Found while automating a WinForms POS client where `isEnabled` / `itemCount`
   could never be read.
+- `winforms_click_element` / `winforms_type_text`: the implementation required an
+  `elementId` argument while the tool schema declares (and documents) `elementPath`;
+  both are accepted now.
+- Stdin is now decoded as UTF-8 explicitly (mirroring the existing UTF-8 stdout
+  handling). `Console.In` decoded with the active console code page — on zh-CN
+  Windows that is GBK (CP936), which mojibaked non-ASCII tool arguments (e.g.
+  Chinese element names for `winforms_select_item`) sent by MCP clients.
 
 ## [1.0.0] - 2024-10-21
 
