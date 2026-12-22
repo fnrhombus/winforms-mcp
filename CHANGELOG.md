@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+- `winforms_get_property`: property-name validation is now case-insensitive. The gate
+  compared the lower-cased caller input against a camel-case list (`isEnabled`,
+  `automationId`, `isChecked`, `toggleState`, `itemCount`, `boundingRectangle`, ...),
+  so every documented name containing an uppercase letter was rejected with
+  "Unknown property" even though `AutomationHelper.GetProperty` supports it.
+  Found while automating a WinForms POS client where `isEnabled` / `itemCount`
+  could never be read.
+
 ## [1.0.0] - 2024-10-21
 
 ### Added

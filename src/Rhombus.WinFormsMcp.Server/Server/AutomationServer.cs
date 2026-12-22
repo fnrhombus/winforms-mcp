@@ -901,6 +901,10 @@ class AutomationServer : BackgroundService {
         "isExpanded - reads ExpandCollapsePattern state, " +
         "min / max / current - reads RangeValuePattern values (for sliders, NumericUpDown, etc.).";
 
+    internal static bool IsSupportedProperty(string propertyName) {
+        return SupportedPropertyNames.Contains(propertyName, StringComparer.OrdinalIgnoreCase);
+    }
+
     private Task<JsonElement> GetProperty(JsonElement args) {
         try {
             var elementId = GetStringArg(args, "elementId") ?? throw new ArgumentException("elementId is required");
@@ -911,7 +915,7 @@ class AutomationServer : BackgroundService {
                 return Task.FromResult(JsonDocument.Parse("{\"success\": false, \"error\": \"Element not found in session\"}").RootElement);
 
             // Check if the property name is recognized before querying
-            if (!SupportedPropertyNames.Contains(propertyName.ToLower())) {
+            if (!IsSupportedProperty(propertyName)) {
                 var json = $"{{\"success\": false, \"error\": \"Unknown property '{EscapeJson(propertyName)}'. {EscapeJson(SupportedPropertyList)}\"}}";
                 return Task.FromResult(JsonDocument.Parse(json).RootElement);
             }
